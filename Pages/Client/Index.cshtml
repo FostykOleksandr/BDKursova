@@ -1,0 +1,199 @@
+@page
+@model DotaBoostTracker.Pages.Client.IndexModel
+@{
+    ViewData["Title"] = "Мій кабінет";
+    var statuses = new[] { "Всі", "Нове", "В роботі", "Виконано", "Скасовано" };
+}
+
+<div class="space-y-6">
+    <!-- Привітання та статистика -->
+    <div>
+        <h1 class="text-2xl font-bold">Кабінет гравця</h1>
+        <p class="text-sm text-slate-400 mt-0.5">Стежте за прогресом MMR у реальному часі та керуйте замовленнями.</p>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-[#0F172A] border border-slate-800 rounded-xl p-4">
+            <span class="text-xs text-slate-400 block">Активні замовлення</span>
+            <span class="text-2xl font-bold text-cyan-400 mt-1 block">@Model.ActiveCount</span>
+        </div>
+        <div class="bg-[#0F172A] border border-slate-800 rounded-xl p-4">
+            <span class="text-xs text-slate-400 block">Виконано</span>
+            <span class="text-2xl font-bold text-emerald-400 mt-1 block">@Model.CompletedCount</span>
+        </div>
+        <div class="bg-[#0F172A] border border-slate-800 rounded-xl p-4">
+            <span class="text-xs text-slate-400 block">Піднято MMR</span>
+            <span class="text-2xl font-bold text-amber-400 mt-1 block">+@Model.TotalMmrGained</span>
+        </div>
+        <div class="bg-[#0F172A] border border-slate-800 rounded-xl p-4">
+            <span class="text-xs text-slate-400 block">Загалом витрачено</span>
+            <span class="text-2xl font-bold text-white mt-1 block">@Model.TotalSpent.ToString("0") ₴</span>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Список замовлень -->
+        <div class="lg:col-span-2 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="text-lg font-bold">Мої замовлення</h2>
+                <div class="flex flex-wrap gap-1.5">
+                    @foreach (var s in statuses)
+                    {
+                        var isActive = (string.IsNullOrEmpty(Model.StatusFilter) && s == "Всі") || Model.StatusFilter == s;
+                        var btnClass = isActive
+                            ? "bg-cyan-600 text-white border-cyan-500"
+                            : "bg-[#0F172A] text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-600";
+
+                        <a href="/Client/Index?StatusFilter=@Uri.EscapeDataString(s)" class="px-2.5 py-1 rounded-lg border text-xs font-medium transition @btnClass">
+                            @s
+                        </a>
+                    }
+                </div>
+            </div>
+
+            @if (!Model.Orders.Any())
+            {
+                <div class="bg-[#0F172A] border border-slate-800 rounded-xl p-8 text-center text-slate-400">
+                    Замовлень із таким статусом немає.
+                </div>
+            }
+            else
+            {
+                @foreach (var o in Model.Orders)
+                {
+                    var totalDiff = o.TargetMmr - o.CurrentMmr;
+                    var percent = totalDiff > 0
+                        ? Math.Clamp((int)((double)(o.CurrentProgress - o.CurrentMmr) / totalDiff * 100), 0, 100)
+                        : (o.Status == "Виконано" ? 100 : 0);
+
+                    var startRank = DotaBoostTracker.Pages.Client.IndexModel.GetRank(o.CurrentMmr);
+                    var targetRank = DotaBoostTracker.Pages.Client.IndexModel.GetRank(o.TargetMmr);
+
+                    var badgeClass = o.Status switch
+                    {
+                        "Виконано" => "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+                        "В роботі" => "bg-cyan-500/15 text-cyan-400 border-cyan-500/30",
+                        "Скасовано" => "bg-red-500/15 text-red-400 border-red-500/30",
+                        _ => "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                    };
+
+                    var barColor = o.Status == "Виконано" ? "bg-emerald-500" : "bg-cyan-500";
+
+                    <div class="bg-[#0F172A] border border-slate-800 rounded-xl p-5 hover:border-slate-700 transition">
+                        <div class="flex items-start justify-between gap-4 mb-3">
+                            <div>
+                                <div class="flex items-center gap-2.5">
+                                    <h3 class="font-semibold text-lg">@o.Service?.Title</h3>
+                                    <span class="text-xs px-2.5 py-0.5 rounded-full border @badgeClass">@o.Status</span>
+                                </div>
+                                <p class="text-xs text-slate-400 mt-1">
+                                    Замовлення #@o.Id • @o.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                                </p>
+                            </div>
+                            <div class="text-right">
+                                <div class="font-bold text-cyan-400 text-lg">@o.Price.ToString("0") ₴</div>
+                                <div class="text-xs text-slate-400">
+                                    <span class="@startRank.Color">@startRank.Name</span> (@o.CurrentMmr) →
+                                    <span class="@targetRank.Color">@targetRank.Name</span> (@o.TargetMmr)
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Прогрес-бар -->
+                        <div class="mb-3">
+                            <div class="flex justify-between text-xs text-slate-400 mb-1">
+                                <span>Поточний прогрес: <strong class="text-slate-200">@o.CurrentProgress MMR</strong></span>
+                                <span class="font-medium text-slate-200">@percent%</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                                <div class="h-full @barColor rounded-full transition-all duration-500" style="width: @percent%"></div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-800/60">
+                            <span class="text-xs text-slate-500 truncate max-w-[65%]">
+                                @(string.IsNullOrWhiteSpace(o.ClientComment) ? "Без коментаря" : o.ClientComment)
+                            </span>
+                            <a href="/Client/Order?id=@o.Id" class="text-sm text-cyan-400 hover:text-cyan-300 font-medium shrink-0">
+                                Деталі та історія →
+                            </a>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+        <!-- Форма створення замовлення з живим калькулятором -->
+        <div>
+            <div class="bg-[#0F172A] border border-slate-800 rounded-xl p-6 sticky top-6">
+                <h2 class="text-lg font-bold mb-4">Нове замовлення</h2>
+                <form method="post" class="space-y-4">
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-1">Послуга</label>
+                        <select asp-for="ServiceId" id="serviceSelect" class="w-full px-3 py-2 rounded-lg bg-[#1E293B] border border-slate-700 text-white focus:outline-none focus:border-cyan-500">
+                            @foreach (var s in Model.Services)
+                            {
+                                <option value="@s.Id" data-base="@s.BasePrice">@s.Title (від @s.BasePrice.ToString("0") ₴)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-sm text-slate-300 mb-1">Поточний MMR</label>
+                            <input asp-for="CurrentMmr" id="currentMmr" type="number" min="0" max="15000" required class="w-full px-3 py-2 rounded-lg bg-[#1E293B] border border-slate-700 text-white focus:outline-none focus:border-cyan-500" />
+                        </div>
+                        <div>
+                            <label class="block text-sm text-slate-300 mb-1">Цільовий MMR</label>
+                            <input asp-for="TargetMmr" id="targetMmr" type="number" min="0" max="15000" required class="w-full px-3 py-2 rounded-lg bg-[#1E293B] border border-slate-700 text-white focus:outline-none focus:border-cyan-500" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm text-slate-300 mb-1">Коментар (герої, роль)</label>
+                        <textarea asp-for="ClientComment" rows="3" placeholder="Наприклад: грайте на міді, Invoker / Puck" class="w-full px-3 py-2 rounded-lg bg-[#1E293B] border border-slate-700 text-white focus:outline-none focus:border-cyan-500"></textarea>
+                    </div>
+
+                    <!-- Живий підрахунок -->
+                    <div class="p-3.5 rounded-lg bg-[#1E293B]/70 border border-slate-700/70 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-slate-400 block">Орієнтовна вартість</span>
+                            <span id="mmrDiffLabel" class="text-xs text-slate-500">+500 MMR</span>
+                        </div>
+                        <span id="estimatedPrice" class="text-xl font-bold text-amber-400">0 ₴</span>
+                    </div>
+
+                    <button type="submit" class="w-full py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 font-semibold text-white transition">
+                        Оформити замовлення
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const serviceSelect = document.getElementById('serviceSelect');
+        const currentMmr = document.getElementById('currentMmr');
+        const targetMmr = document.getElementById('targetMmr');
+        const estimatedPrice = document.getElementById('estimatedPrice');
+        const mmrDiffLabel = document.getElementById('mmrDiffLabel');
+
+        function recalc() {
+            const opt = serviceSelect.options[serviceSelect.selectedIndex];
+            const base = parseFloat(opt.getAttribute('data-base')) || 0;
+            const cur = parseInt(currentMmr.value) || 0;
+            const tgt = parseInt(targetMmr.value) || 0;
+            const diff = Math.max(0, tgt - cur);
+            const total = Math.round(base + diff * 1.5);
+            mmrDiffLabel.textContent = `+${diff} MMR`;
+            estimatedPrice.textContent = `${total} ₴`;
+        }
+
+        serviceSelect.addEventListener('change', recalc);
+        currentMmr.addEventListener('input', recalc);
+        targetMmr.addEventListener('input', recalc);
+        recalc();
+    </script>
+}

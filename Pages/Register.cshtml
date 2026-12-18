@@ -1,0 +1,35 @@
+@page
+@model DotaBoostTracker.Pages.RegisterModel
+@{
+    ViewData["Title"] = "Реєстрація";
+}
+
+<div class="max-w-md mx-auto mt-10 bg-[#0F172A] border border-slate-800 rounded-2xl p-8 shadow-xl">
+    <h1 class="text-2xl font-bold mb-2">Реєстрація клієнта</h1>
+    <p class="text-sm text-slate-400 mb-6">Створіть акаунт, щоб замовляти послуги та стежити за прогресом.</p>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+            @Model.ErrorMessage
+        </div>
+    }
+
+    <form method="post" class="space-y-4">
+        <div>
+            <label class="block text-sm text-slate-300 mb-1">Логін</label>
+            <input asp-for="Username" required class="w-full px-3.5 py-2.5 rounded-lg bg-[#1E293B] border border-slate-700 text-white focus:outline-none focus:border-cyan-500" />
+        </div>
+        <div>
+            <label class="block text-sm text-slate-300 mb-1">Dota Friend ID (необов'язково)</label>
+            <input asp-for="DotaFriendId" class="w-full px-3.5 py-2.5 rounded-lg bg-[#1E293B] border border-slate-700 text-white focus:outline-none focus:border-cyan-500" />
+        </div>
+        <div>
+            <label class="block text-sm text-slate-300 mb-1">Пароль</label>
+            <input asp-for="Password" type="password" required minlength="4" class="w-full px-3.5 py-2.5 rounded-lg bg-[#1E293B] border border-slate-700 text-white focus:outline-none focus:border-cyan-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 font-semibold text-white transition">
+            Створити акаунт
+        </button>
+    </form>
+</div>

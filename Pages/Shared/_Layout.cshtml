@@ -1,0 +1,125 @@
+﻿<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - KoboldBoost</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                colors: {
+                    slate: {
+                        950: '#0F172A',
+                        900: '#1E293B',
+                        800: '#334155',
+                        700: '#475569',
+                        600: '#64748B',
+                        500: '#94A3B8',
+                        400: '#CBD5E1',
+                        300: '#E2E8F0',
+                        200: '#F1F5F9',
+                    },
+                    cyan: {
+                        600: '#D97706', // головні кнопки (насичений бурштин)
+                        500: '#F59E0B', // ховер, прогрес-бар, індикатори
+                        400: '#FBBF24', // текст акцентів, ціни, посилання
+                        300: '#FCD34D',
+                    }
+                }
+            }
+        }
+    }
+</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+    body {
+        font-family: 'Inter', sans-serif;
+        background-color: #131C31 !important;
+        color: #f8fafc;
+    }
+
+    header,
+    main [class*="bg-[#0F172A]"] {
+        background-color: #1E293B !important;
+        border-color: #334155 !important;
+    }
+
+    main [class*="bg-[#1E293B]"] {
+        background-color: #2D3B52 !important;
+        border-color: #475569 !important;
+    }
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <header class="bg-[#0F172A] border-b border-slate-800">
+        <div class="max-w-6xl mx-auto px-4 h-16 grid grid-cols-3 items-center">
+            <!-- Ліва частина: логотип -->
+            <div class="flex items-center justify-start">
+                <a href="/" class="flex items-center gap-2.5 font-bold text-lg tracking-tight">
+                    <img src="~/images/logo.svg" alt="KoboldBoost" class="w-7 h-7 object-contain rounded" />
+                    <span>Kobold<span class="text-cyan-400">Boost</span></span>
+                </a>
+            </div>
+
+            <!-- Центр: навігація адміна -->
+            <div class="flex items-center justify-center">
+                @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Admin"))
+                {
+                    var path = Context.Request.Path.Value ?? "";
+                    var isOrders = path.StartsWith("/Admin/Index", StringComparison.OrdinalIgnoreCase)
+                                   || path.StartsWith("/Admin/EditOrder", StringComparison.OrdinalIgnoreCase)
+                                   || path == "/Admin";
+                    var isServices = path.StartsWith("/Admin/Services", StringComparison.OrdinalIgnoreCase);
+
+                    <nav class="flex items-center gap-1 bg-slate-900/60 p-1 rounded-xl border border-slate-700/60 text-sm">
+                        <a href="/Admin/Index"
+                           class="px-4 py-1.5 rounded-lg font-medium transition @(isOrders ? "bg-cyan-600 text-white shadow" : "text-slate-300 hover:text-white")">
+                            Замовлення
+                        </a>
+                        <a href="/Admin/Services"
+                           class="px-4 py-1.5 rounded-lg font-medium transition @(isServices ? "bg-cyan-600 text-white shadow" : "text-slate-300 hover:text-white")">
+                            Послуги
+                        </a>
+                    </nav>
+                }
+            </div>
+
+            <!-- Права частина: юзер і вихід (риска тільки для клієнта) -->
+            <nav class="flex items-center justify-end gap-4 text-sm">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    if (!User.IsInRole("Admin"))
+                    {
+                        <a href="/Client/Index" class="text-slate-300 hover:text-cyan-400 transition">Мій кабінет</a>
+                        <span class="text-slate-500">|</span>
+                    }
+
+                    <span class="text-slate-300 font-medium">@User.Identity.Name</span>
+                    <form method="post" asp-page="/Logout" class="inline">
+                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Вийти</button>
+                    </form>
+                }
+                else
+                {
+                    <a href="/Login" class="text-slate-300 hover:text-cyan-400 transition">Вхід</a>
+                    <a href="/Register" class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-medium transition">Реєстрація</a>
+                }
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
+        @RenderBody()
+    </main>
+
+    <footer class="border-t border-slate-800/60 py-4 text-center text-xs text-slate-500">
+    KoboldBoost - Курсовий проєкт
+    </footer>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

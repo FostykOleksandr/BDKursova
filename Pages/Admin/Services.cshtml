@@ -1,0 +1,96 @@
+@page
+@model DotaBoostTracker.Pages.Admin.ServicesModel
+@{
+    ViewData["Title"] = "Каталог послуг";
+}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 space-y-4">
+        <div class="flex items-center justify-between">
+            <h1 class="text-2xl font-bold">Каталог послуг</h1>
+            <a href="/Admin/Index" class="text-sm text-slate-400 hover:text-cyan-400">← До замовлень</a>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.StatusMessage))
+        {
+            <div class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm">
+                @Model.StatusMessage
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+                @Model.ErrorMessage
+            </div>
+        }
+
+        <div class="space-y-4">
+            @foreach (var s in Model.Services)
+            {
+                <div class="bg-[#0F172A] border border-slate-800 rounded-xl p-5">
+                    <form method="post" asp-page-handler="Edit" class="space-y-3">
+                        <input type="hidden" name="id" value="@s.Id" />
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs text-slate-400 mb-1">Назва послуги</label>
+                                <input type="text" name="title" value="@s.Title" required
+                                       class="w-full px-3 py-1.5 rounded-lg bg-[#1E293B] border border-slate-700 text-white text-sm font-medium focus:outline-none focus:border-cyan-500" />
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Базова ціна (₴)</label>
+                                <input type="number" name="basePrice" value="@s.BasePrice.ToString("0")" min="0" required
+                                       class="w-full px-3 py-1.5 rounded-lg bg-[#1E293B] border border-slate-700 text-white text-sm focus:outline-none focus:border-cyan-500" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Опис</label>
+                            <textarea name="description" rows="2"
+                                      class="w-full px-3 py-1.5 rounded-lg bg-[#1E293B] border border-slate-700 text-slate-200 text-sm focus:outline-none focus:border-cyan-500">@s.Description</textarea>
+                        </div>
+
+                        <div class="flex items-center justify-end gap-2 pt-1">
+                            <button type="submit"
+                                    class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-medium text-white transition">
+                                Зберегти зміни
+                            </button>
+                            <button type="submit" asp-page-handler="Delete"
+                                    onclick="return confirm('Видалити послугу «@s.Title»?')"
+                                    class="px-3.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-xs font-medium text-red-400 transition">
+                                Видалити
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div>
+        <div class="bg-[#0F172A] border border-slate-800 rounded-xl p-6 sticky top-6">
+            <h2 class="text-lg font-bold mb-4">Додати послугу</h2>
+            <form method="post" asp-page-handler="Add" class="space-y-4">
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">Назва</label>
+                    <input asp-for="Title" required placeholder="Наприклад: Розбір реплею"
+                           class="w-full px-3 py-2 rounded-lg bg-[#1E293B] border border-slate-700 text-white focus:outline-none focus:border-cyan-500" />
+                </div>
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">Опис</label>
+                    <textarea asp-for="Description" rows="3"
+                              class="w-full px-3 py-2 rounded-lg bg-[#1E293B] border border-slate-700 text-white focus:outline-none focus:border-cyan-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm text-slate-300 mb-1">Базова ціна (₴)</label>
+                    <input asp-for="BasePrice" type="number" min="0" required
+                           class="w-full px-3 py-2 rounded-lg bg-[#1E293B] border border-slate-700 text-white focus:outline-none focus:border-cyan-500" />
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 font-semibold text-white transition">
+                    Додати в каталог
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

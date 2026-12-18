@@ -1,0 +1,91 @@
+@page
+@model DotaBoostTracker.Pages.Admin.EditOrderModel
+@{
+    ViewData["Title"] = $"Керування замовленням #{Model.Order?.Id}";
+    var o = Model.Order!;
+    var totalDiff = o.TargetMmr - o.CurrentMmr;
+    var percent = totalDiff > 0
+        ? Math.Clamp((int)((double)(o.CurrentProgress - o.CurrentMmr) / totalDiff * 100), 0, 100)
+        : (o.Status == "Виконано" ? 100 : 0);
+}
+
+<div class="mb-6">
+    <a href="/Admin/Index" class="text-sm text-slate-400 hover:text-cyan-400">← Назад до всіх замовлень</a>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Форма оновлення -->
+    <div class="bg-[#0F172A] border border-slate-800 rounded-xl p-6 space-y-5 h-fit">
+        <div>
+            <span class="text-xs text-slate-400">Замовлення #@o.Id • Клієнт: @o.User?.Username</span>
+            <h1 class="text-xl font-bold mt-1">@o.Service?.Title</h1>
+            <p class="text-xs text-slate-400 mt-1">Ціль: @o.CurrentMmr → @o.TargetMmr MMR • @o.Price.ToString("0") ₴</p>
+        </div>
+
+        <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>Поточний прогрес: @o.CurrentProgress MMR</span>
+                <span>@percent%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-cyan-500 rounded-full" style="width: @percent%"></div>
+            </div>
+        </div>
+
+        <form method="post" class="space-y-4 pt-3 border-t border-slate-800">
+            <input type="hidden" asp-for="OrderId" />
+
+            <div>
+                <label class="block text-sm text-slate-300 mb-1">Статус</label>
+                <select asp-for="Status" class="w-full px-3 py-2 rounded-lg bg-[#1E293B] border border-slate-700 text-white focus:outline-none focus:border-cyan-500">
+                    <option value="Нове">Нове</option>
+                    <option value="В роботі">В роботі</option>
+                    <option value="Виконано">Виконано</option>
+                    <option value="Скасовано">Скасовано</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm text-slate-300 mb-1">Новий поточний MMR</label>
+                <input asp-for="CurrentProgress" type="number" min="0" max="15000" required class="w-full px-3 py-2 rounded-lg bg-[#1E293B] border border-slate-700 text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+                <label class="block text-sm text-slate-300 mb-1">Запис у лог прогресу (для клієнта)</label>
+                <textarea asp-for="LogMessage" rows="3" placeholder="Наприклад: +50 MMR, 2 перемоги на Morphling" class="w-full px-3 py-2 rounded-lg bg-[#1E293B] border border-slate-700 text-white focus:outline-none focus:border-cyan-500"></textarea>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 font-semibold text-white transition">
+                Зберегти оновлення
+            </button>
+        </form>
+    </div>
+
+    <!-- Історія -->
+    <div class="lg:col-span-2 bg-[#0F172A] border border-slate-800 rounded-xl p-6">
+        <h2 class="text-lg font-bold mb-5">Історія замовлення</h2>
+        @if (!string.IsNullOrWhiteSpace(o.ClientComment))
+        {
+            <div class="mb-5 p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-sm">
+                <span class="text-amber-400 font-medium block mb-0.5">Коментар клієнта:</span>
+                <span class="text-slate-200">@o.ClientComment</span>
+            </div>
+        }
+
+        <div class="space-y-4 border-l-2 border-slate-800 pl-5 ml-2">
+            @foreach (var log in Model.Logs)
+            {
+                <div class="relative">
+                    <span class="absolute -left-[27px] top-1.5 w-3 h-3 rounded-full bg-cyan-500 ring-4 ring-[#0F172A]"></span>
+                    <div class="bg-[#1E293B]/60 border border-slate-800 rounded-lg p-3.5">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-xs text-slate-400">@log.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                            <span class="text-xs font-semibold text-cyan-400">@log.NewProgressValue MMR</span>
+                        </div>
+                        <p class="text-sm text-slate-200">@log.Message</p>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

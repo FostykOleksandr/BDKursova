@@ -1,0 +1,164 @@
+@page
+@model DotaBoostTracker.Pages.Admin.IndexModel
+@{
+    ViewData["Title"] = "Панель адміністратора";
+    var statuses = new[] { "Всі", "Нове", "В роботі", "Виконано", "Скасовано" };
+}
+
+<div class="space-y-6">
+    <!-- Заголовок -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold">Керування замовленнями</h1>
+            <p class="text-sm text-slate-400 mt-0.5">Моніторинг прогресу, зміна статусів та зворотний зв'язок із клієнтами.</p>
+        </div>
+        @if (Model.NewCount > 0)
+        {
+            <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-medium w-fit">
+                Потребують уваги (нові): @Model.NewCount
+            </span>
+        }
+    </div>
+
+    <!-- Картки статистики -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-[#0F172A] border border-slate-800 rounded-xl p-4">
+            <span class="text-xs text-slate-400 block">Всього замовлень</span>
+            <div class="flex items-baseline justify-between mt-1">
+                <span class="text-2xl font-bold text-white">@Model.TotalCount</span>
+                <span class="text-xs text-slate-500">за весь час</span>
+            </div>
+        </div>
+        <div class="bg-[#0F172A] border border-slate-800 rounded-xl p-4">
+            <span class="text-xs text-slate-400 block">В роботі</span>
+            <div class="flex items-baseline justify-between mt-1">
+                <span class="text-2xl font-bold text-cyan-400">@Model.InProgressCount</span>
+                <span class="text-xs text-slate-500">активних</span>
+            </div>
+        </div>
+        <div class="bg-[#0F172A] border border-slate-800 rounded-xl p-4">
+            <span class="text-xs text-slate-400 block">Виконано</span>
+            <div class="flex items-baseline justify-between mt-1">
+                <span class="text-2xl font-bold text-emerald-400">@Model.CompletedCount</span>
+                <span class="text-xs text-slate-500">успішно</span>
+            </div>
+        </div>
+        <div class="bg-[#0F172A] border border-slate-800 rounded-xl p-4">
+            <span class="text-xs text-slate-400 block">Загальна виручка</span>
+            <div class="flex items-baseline justify-between mt-1">
+                <span class="text-2xl font-bold text-amber-400">@Model.TotalRevenue.ToString("0") ₴</span>
+                <span class="text-xs text-slate-500">без скасованих</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Фільтр + Пошук -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+            @foreach (var s in statuses)
+            {
+                var isActive = (string.IsNullOrEmpty(Model.StatusFilter) && s == "Всі") || Model.StatusFilter == s;
+                var btnClass = isActive
+                    ? "bg-cyan-600 text-white border-cyan-500"
+                    : "bg-[#0F172A] text-slate-300 border-slate-800 hover:border-slate-600";
+
+                <a href="/Admin/Index?StatusFilter=@Uri.EscapeDataString(s)&SearchQuery=@Uri.EscapeDataString(Model.SearchQuery ?? "")"
+                   class="px-3.5 py-1.5 rounded-lg border text-sm font-medium transition @btnClass">
+                    @s
+                </a>
+            }
+        </div>
+
+        <form method="get" class="flex items-center gap-2">
+            <input type="hidden" name="StatusFilter" value="@Model.StatusFilter" />
+            <input type="text" name="SearchQuery" value="@Model.SearchQuery"
+                   placeholder="Пошук: клієнт, послуга, ID..."
+                   class="w-full md:w-64 px-3 py-1.5 rounded-lg bg-[#1E293B] border border-slate-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-cyan-500" />
+            <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm text-slate-200 transition">
+                Знайти
+            </button>
+        </form>
+    </div>
+
+    <!-- Таблиця замовлень -->
+    <div class="bg-[#0F172A] border border-slate-800 rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-[#1E293B]/60 text-slate-400 text-xs uppercase border-b border-slate-800">
+                    <tr>
+                        <th class="px-4 py-3.5">ID</th>
+                        <th class="px-4 py-3.5">Клієнт</th>
+                        <th class="px-4 py-3.5">Послуга</th>
+                        <th class="px-4 py-3.5 min-w-[210px]">Прогрес (MMR)</th>
+                        <th class="px-4 py-3.5">Ціна</th>
+                        <th class="px-4 py-3.5">Статус</th>
+                        <th class="px-4 py-3.5 text-right">Дія</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/70">
+                    @if (!Model.Orders.Any())
+                    {
+                        <tr>
+                            <td colspan="7" class="px-4 py-10 text-center text-slate-400">
+                                Замовлень за вашим запитом не знайдено.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var o in Model.Orders)
+                        {
+                            var totalDiff = o.TargetMmr - o.CurrentMmr;
+                            var percent = totalDiff > 0
+                                ? Math.Clamp((int)((double)(o.CurrentProgress - o.CurrentMmr) / totalDiff * 100), 0, 100)
+                                : (o.Status == "Виконано" ? 100 : 0);
+
+                            var targetRank = DotaBoostTracker.Pages.Admin.IndexModel.GetRank(o.TargetMmr);
+
+                            var badgeClass = o.Status switch
+                            {
+                                "Виконано" => "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+                                "В роботі" => "bg-cyan-500/15 text-cyan-400 border-cyan-500/30",
+                                "Скасовано" => "bg-red-500/15 text-red-400 border-red-500/30",
+                                _ => "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                            };
+
+                            var barColor = o.Status == "Виконано" ? "bg-emerald-500" : "bg-cyan-500";
+
+                            <tr class="hover:bg-slate-800/30 transition">
+                                <td class="px-4 py-3.5 font-medium text-slate-400">#@o.Id</td>
+                                <td class="px-4 py-3.5">
+                                    <span class="font-medium text-white block">@o.User?.Username</span>
+                                    <span class="text-xs text-slate-500">@o.CreatedAt.ToLocalTime().ToString("dd.MM HH:mm")</span>
+                                </td>
+                                <td class="px-4 py-3.5 text-slate-200">@o.Service?.Title</td>
+                                <td class="px-4 py-3.5">
+                                    <div class="flex justify-between text-xs mb-1">
+                                        <span class="text-slate-300">
+                                            <strong class="text-cyan-400">@o.CurrentProgress</strong> / @o.TargetMmr
+                                            <span class="@targetRank.Color ml-1">(@targetRank.Name)</span>
+                                        </span>
+                                        <span class="text-slate-400 font-medium">@percent%</span>
+                                    </div>
+                                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                                        <div class="h-full @barColor rounded-full" style="width: @percent%"></div>
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3.5 font-semibold text-white">@o.Price.ToString("0") ₴</td>
+                                <td class="px-4 py-3.5">
+                                    <span class="text-xs px-2.5 py-0.5 rounded-full border @badgeClass">@o.Status</span>
+                                </td>
+                                <td class="px-4 py-3.5 text-right">
+                                    <a href="/Admin/EditOrder?id=@o.Id"
+                                       class="inline-block px-3.5 py-1.5 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/30 border border-cyan-500/30 text-cyan-400 text-xs font-medium transition">
+                                        Керувати
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
